@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECDSA · Verify Result</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050a0e; --surface: #0d1b22; --border: #1a3a4a;
+            --accent: #00d4ff; --accent2: #00ff9d; --danger: #ff4560;
+            --text: #cde8f0; --muted: #4a7a8a;
+            --mono: 'Share Tech Mono', monospace; --sans: 'Syne', sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg); color: var(--text); font-family: var(--mono);
+            min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            position: relative; overflow: hidden;
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background-image: linear-gradient(rgba(0,212,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(0,212,255,0.02) 1px, transparent 1px);
+            background-size: 40px 40px; pointer-events: none;
+        }
+        .wrap { position: relative; z-index: 1; width: 440px; }
+
+        .result-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 40px;
+            position: relative;
+            animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        }
+        @keyframes scaleIn { from{opacity:0;transform:scale(0.9);} to{opacity:1;transform:scale(1);} }
+
+        .result-card::before, .result-card::after {
+            content: ''; position: absolute;
+            width: 20px; height: 20px; border-style: solid;
+        }
+        .valid-card::before, .valid-card::after { border-color: var(--accent2); }
+        .invalid-card::before, .invalid-card::after { border-color: var(--danger); }
+        .result-card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+        .result-card::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+        .result-icon {
+            width: 72px; height: 72px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 30px; margin: 0 auto 24px;
+            border: 2px solid;
+        }
+        .valid-card .result-icon {
+            border-color: var(--accent2);
+            box-shadow: 0 0 40px rgba(0,255,157,0.3);
+            animation: validPulse 2s ease-in-out infinite;
+        }
+        @keyframes validPulse {
+            0%,100%{box-shadow:0 0 40px rgba(0,255,157,0.3);}
+            50%{box-shadow:0 0 60px rgba(0,255,157,0.5);}
+        }
+        .invalid-card .result-icon {
+            border-color: var(--danger);
+            box-shadow: 0 0 40px rgba(255,69,96,0.3);
+            animation: invalidPulse 0.5s ease-in-out infinite alternate;
+        }
+        @keyframes invalidPulse {
+            from{box-shadow:0 0 20px rgba(255,69,96,0.2);}
+            to{box-shadow:0 0 50px rgba(255,69,96,0.5);}
+        }
+
+        h2 {
+            font-family: var(--sans); font-size: 18px; font-weight: 800;
+            text-align: center; letter-spacing: 1px; color: white; margin-bottom: 6px;
+        }
+        .result-label {
+            text-align: center; font-size: 11px; letter-spacing: 3px;
+            margin-bottom: 28px;
+        }
+        .valid-card .result-label { color: var(--accent2); }
+        .invalid-card .result-label { color: var(--danger); }
+
+        .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+        .info-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 11px;
+        }
+        .info-row:last-child { border-bottom: none; }
+        .info-key { color: var(--muted); letter-spacing: 1px; }
+        .info-val { color: var(--text); max-width: 200px; text-align: right; word-break: break-all; }
+        .info-val.ok { color: var(--accent2); }
+        .info-val.bad { color: var(--danger); }
+
+        .actions { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+        .btn-dl {
+            display: block; text-align: center; text-decoration: none;
+            padding: 12px; border-radius: 3px;
+            font-family: var(--mono); font-size: 12px; letter-spacing: 2px;
+            transition: all 0.2s; position: relative; overflow: hidden;
+        }
+        .btn-dl.green { border: 1px solid var(--accent2); color: var(--accent2); }
+        .btn-dl.green::before { content:''; position:absolute; inset:0; background:var(--accent2); transform:translateX(-100%); transition:transform 0.25s; }
+        .btn-dl.green:hover::before { transform:translateX(0); }
+        .btn-dl.green:hover { color: var(--bg); }
+        .btn-dl span { position: relative; z-index: 1; }
+
+        .btn-back {
+            display: block; text-align: center; text-decoration: none;
+            padding: 10px; border-radius: 3px;
+            font-family: var(--mono); font-size: 11px; letter-spacing: 1px;
+            color: var(--muted); border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+        .btn-back:hover { border-color: var(--accent); color: var(--accent); }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="result-card {% if valid %}valid-card{% else %}invalid-card{% endif %}">
+
+        <div class="result-icon">{% if valid %}✔{% else %}✕{% endif %}</div>
+
+        <h2>{% if valid %}SIGNATURE VERIFIED{% else %}SIGNATURE INVALID{% endif %}</h2>
+        <div class="result-label">{% if valid %}FILE IS AUTHENTIC{% else %}FILE MAY BE TAMPERED{% endif %}</div>
+
+        <hr class="divider">
+
+        <div class="info-row">
+            <span class="info-key">FILENAME</span>
+            <span class="info-val">{{ filename }}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-key">ENCRYPTION</span>
+            <span class="info-val">AES-256-CBC</span>
+        </div>
+        <div class="info-row">
+            <span class="info-key">SIGNATURE</span>
+            <span class="info-val {% if valid %}ok{% else %}bad{% endif %}">{% if valid %}ECDSA VALID{% else %}ECDSA FAILED{% endif %}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-key">CURVE</span>
+            <span class="info-val">SECP256R1</span>
+        </div>
+
+        <div class="actions">
+            {% if valid %}
+            <a class="btn-dl green" href="/download-file/{{ file_id }}"><span>⬇ DOWNLOAD DECRYPTED FILE</span></a>
+            {% endif %}
+            <a class="btn-back" href="/inbox">← BACK TO INBOX</a>
+        </div>
+
+    </div>
+</div>
+</body>
+</html>

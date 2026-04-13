@@ -1,0 +1,8 @@
+__pycache__/
+uploads/
+database.db
+*.pyc
+venv/
+.env
+keys/private_key.pem
+keys/public_key.pem

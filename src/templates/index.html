@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECDSA · Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050a0e;
+            --surface: #0d1b22;
+            --surface2: #0a1620;
+            --border: #1a3a4a;
+            --accent: #00d4ff;
+            --accent2: #00ff9d;
+            --danger: #ff4560;
+            --warn: #ffb800;
+            --text: #cde8f0;
+            --muted: #4a7a8a;
+            --mono: 'Share Tech Mono', monospace;
+            --sans: 'Syne', sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--mono);
+            min-height: 100vh;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,212,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,212,255,0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* TOPBAR */
+        .topbar {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(5,10,14,0.95);
+            border-bottom: 1px solid var(--border);
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+            backdrop-filter: blur(12px);
+        }
+        .topbar-logo {
+            font-family: var(--sans);
+            font-weight: 800;
+            font-size: 16px;
+            letter-spacing: 2px;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .topbar-logo .dot {
+            width: 8px; height: 8px;
+            background: var(--accent2);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent2);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%,100% { opacity:1; } 50% { opacity:0.4; }
+        }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 12px;
+        }
+        .user-tag {
+            color: var(--muted);
+            letter-spacing: 1px;
+        }
+        .user-tag span { color: var(--accent2); }
+        .nav-link {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 12px;
+            letter-spacing: 1px;
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            transition: all 0.2s;
+        }
+        .nav-link:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* MAIN */
+        .main { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 32px 24px; }
+
+        /* MODE BANNER */
+        .mode-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 20px;
+            border-radius: 4px;
+            margin-bottom: 28px;
+            border: 1px solid;
+            animation: fadeIn 0.4s ease both;
+        }
+        @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+        .mode-banner.secure {
+            background: rgba(0,255,157,0.05);
+            border-color: rgba(0,255,157,0.3);
+        }
+        .mode-banner.weak {
+            background: rgba(255,69,96,0.05);
+            border-color: rgba(255,69,96,0.3);
+            animation: dangerPulse 2s ease-in-out infinite;
+        }
+        @keyframes dangerPulse {
+            0%,100% { box-shadow: none; }
+            50% { box-shadow: 0 0 20px rgba(255,69,96,0.2); }
+        }
+        .mode-label {
+            display: flex; align-items: center; gap: 12px;
+        }
+        .mode-indicator {
+            width: 10px; height: 10px; border-radius: 50%;
+        }
+        .secure .mode-indicator { background: var(--accent2); box-shadow: 0 0 10px var(--accent2); }
+        .weak .mode-indicator { background: var(--danger); box-shadow: 0 0 10px var(--danger); animation: blink 1s step-end infinite; }
+        @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+        .mode-text { font-size: 12px; letter-spacing: 2px; }
+        .secure .mode-text { color: var(--accent2); }
+        .weak .mode-text { color: var(--danger); }
+        .mode-desc { font-size: 11px; color: var(--muted); }
+        .toggle-btn {
+            padding: 8px 18px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 11px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* GRID */
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media(max-width:700px) { .grid { grid-template-columns: 1fr; } }
+
+        /* PANEL */
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 24px;
+            position: relative;
+            animation: slideUp 0.5s ease both;
+        }
+        @keyframes slideUp {
+            from { opacity:0; transform:translateY(16px); }
+            to { opacity:1; transform:translateY(0); }
+        }
+        .panel:nth-child(2) { animation-delay: 0.05s; }
+        .panel:nth-child(3) { animation-delay: 0.1s; }
+        .panel:nth-child(4) { animation-delay: 0.15s; }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent), transparent);
+            border-radius: 4px 4px 0 0;
+        }
+        .panel.danger-panel::before { background: linear-gradient(90deg, var(--danger), transparent); }
+        .panel.inbox-panel::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+
+        .panel-header {
+            display: flex; align-items: center; gap: 10px;
+            margin-bottom: 20px;
+        }
+        .panel-icon {
+            width: 32px; height: 32px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px;
+        }
+        .panel-title {
+            font-family: var(--sans);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: white;
+        }
+        .panel-sub { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+
+        /* FORM ELEMENTS */
+        .field-group { margin-bottom: 14px; }
+        .field-label {
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        .file-input-wrap {
+            border: 1px dashed var(--border);
+            border-radius: 3px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            position: relative;
+        }
+        .file-input-wrap:hover { border-color: var(--accent); }
+        .file-input-wrap input[type=file] {
+            position: absolute; inset: 0;
+            opacity: 0; cursor: pointer; width: 100%; height: 100%;
+        }
+        .file-input-wrap .file-label { font-size: 12px; color: var(--muted); }
+        .file-input-wrap .file-label span { color: var(--accent); }
+        #fileChosen { margin-top: 6px; font-size: 11px; color: var(--accent2); }
+
+        input[type=text] {
+            width: 100%;
+            background: rgba(0,212,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 10px 14px;
+            color: var(--accent2);
+            font-family: var(--mono);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input[type=text]:focus { border-color: var(--accent); }
+        input[type=text]::placeholder { color: var(--muted); }
+
+        .btn-primary {
+            width: 100%;
+            padding: 11px;
+            margin-top: 14px;
+            background: transparent;
+            border: 1px solid var(--accent);
+            border-radius: 3px;
+            color: var(--accent);
+            font-family: var(--mono);
+            font-size: 12px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative; overflow: hidden;
+        }
+        .btn-primary::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: var(--accent);
+            transform: translateX(-100%);
+            transition: transform 0.25s ease;
+        }
+        .btn-primary:hover::before { transform: translateX(0); }
+        .btn-primary:hover { color: var(--bg); }
+        .btn-primary span { position: relative; z-index: 1; }
+
+        .btn-danger {
+            width: 100%;
+            padding: 11px;
+            background: transparent;
+            border: 1px solid var(--danger);
+            border-radius: 3px;
+            color: var(--danger);
+            font-family: var(--mono);
+            font-size: 12px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative; overflow: hidden;
+        }
+        .btn-danger::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: var(--danger);
+            transform: translateX(-100%);
+            transition: transform 0.25s ease;
+        }
+        .btn-danger:hover::before { transform: translateX(0); }
+        .btn-danger:hover { color: white; }
+        .btn-danger span { position: relative; z-index: 1; }
+
+        /* STATUS */
+        #status {
+            margin-top: 12px;
+            font-size: 12px;
+            padding: 10px 14px;
+            border-radius: 3px;
+            display: none;
+        }
+        #status.show { display: block; }
+        #status.ok { background: rgba(0,255,157,0.08); border: 1px solid rgba(0,255,157,0.3); color: var(--accent2); }
+        #status.err { background: rgba(255,69,96,0.08); border: 1px solid rgba(255,69,96,0.3); color: var(--danger); }
+
+        /* DETECT RESULT */
+        #detectResult {
+            margin-top: 14px;
+            font-size: 11px;
+            line-height: 1.8;
+        }
+        .detect-ok { color: var(--accent2); }
+        .detect-warn {
+            color: var(--danger);
+            background: rgba(255,69,96,0.06);
+            border: 1px solid rgba(255,69,96,0.2);
+            padding: 10px;
+            border-radius: 3px;
+        }
+        .r-entry { margin-top: 8px; padding: 8px; background: rgba(255,69,96,0.05); border-left: 2px solid var(--danger); }
+        .r-val { color: var(--warn); word-break: break-all; font-size: 10px; }
+
+        /* INBOX LINK */
+        .inbox-link {
+            display: flex; align-items: center; justify-content: space-between;
+            text-decoration: none;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            transition: all 0.2s;
+            color: var(--text);
+        }
+        .inbox-link:hover { border-color: var(--accent2); background: rgba(0,255,157,0.03); }
+        .inbox-link .arrow { color: var(--accent2); font-size: 18px; }
+        .inbox-link .inbox-info { font-size: 12px; }
+        .inbox-link .inbox-info small { color: var(--muted); font-size: 10px; }
+    </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+    <div class="topbar-logo">
+        <div class="dot"></div>
+        ECDSA VAULT
+    </div>
+    <div class="topbar-right">
+        <div class="user-tag">USER: <span>{{ user }}</span></div>
+        <a class="nav-link" href="/inbox">📥 INBOX</a>
+        <a class="nav-btn" href="/logout" style="border-color: var(--red); color: var(--red);">LOGOUT</a>
+    </div>
+</div>
+
+<div class="main">
+
+    <!-- MODE BANNER -->
+    <div class="mode-banner {{ mode }}">
+        <div class="mode-label">
+            <div class="mode-indicator"></div>
+            <div>
+                <div class="mode-text">{{ 'SECURE MODE' if mode == 'secure' else '⚠ WEAK NONCE MODE' }}</div>
+                <div class="mode-desc">{{ 'Nonces are cryptographically random — signatures are safe' if mode == 'secure' else 'Nonces are being reused — private key is vulnerable to recovery attack' }}</div>
+            </div>
+        </div>
+        <button class="toggle-btn" onclick="toggleMode()">TOGGLE MODE</button>
+    </div>
+
+    <div class="grid">
+
+        <!-- SEND FILE -->
+        <div class="panel" style="grid-column: 1 / -1;">
+            <div class="panel-header">
+                <div class="panel-icon">🔒</div>
+                <div>
+                    <div class="panel-title">ENCRYPT &amp; SEND FILE</div>
+                    <div class="panel-sub"> AES-256-CBC + ECDSA SIGNATURE</div>
+                </div>
+            </div>
+
+            <div class="field-group">
+                <div class="field-label"> SELECT FILE</div>
+                <div class="file-input-wrap">
+                    <input type="file" id="fileInput" multiple
+                     onchange="updateFileName(this)">
+                    <div class="file-label">Drop file or <span>click to browse</span></div>
+                    <div id="fileChosen"></div>
+                </div>
+            </div>
+
+            <div class="field-group">
+                <div class="field-label"> RECEIVER IDENTITY</div>
+                <input type="text" id="receiver" placeholder="receiver_username">
+            </div>
+
+            <button class="btn-primary" onclick="uploadFile()"><span>→ ENCRYPT &amp; TRANSMIT</span></button>
+            <div id="status"></div>
+        </div>
+
+        <!-- INBOX -->
+        <div class="panel inbox-panel">
+            <div class="panel-header">
+                <div class="panel-icon">📥</div>
+                <div>
+                    <div class="panel-title">INBOX</div>
+                    <div class="panel-sub"> RECEIVED FILES</div>
+                </div>
+            </div>
+            <a class="inbox-link" href="/inbox">
+                <div class="inbox-info">
+                    View received files<br>
+                    <small>Decrypt &amp; verify signatures</small>
+                </div>
+                <div class="arrow">→</div>
+            </a>
+        </div>
+
+        <!-- NONCE DETECTION -->
+        <div class="panel danger-panel">
+            <div class="panel-header">
+                <div class="panel-icon">⚠️</div>
+                <div>
+                    <div class="panel-title">NONCE DETECTION</div>
+                    <div class="panel-sub"> CRYPTANALYSIS ENGINE</div>
+                </div>
+            </div>
+            <!--<button class="btn-danger" onclick="runDetection()"><span>▶ RUN ATTACK SCAN</span></button>-->
+            <button class="btn-danger" onclick="runDetection()">▶ RUN DETECTION</button>
+            <!--<button class="btn-danger" style="margin-top:8px" onclick="recoverKey()">🔑 RECOVER PRIVATE KEY</button>-->
+            <button class="btn-danger" style="margin-top: 8px;" onclick="recoverKey()">🔑 RECOVER PRIVATE KEY</button>
+            <div id="detectResult"></div>
+        </div>
+
+    </div>
+</div>
+
+<script src="/static/main.js"></script>
+<script>
+function updateFileName(input) {
+    const el = document.getElementById('fileChosen');
+    el.textContent = input.files[0] ? '✓ ' + input.files[0].name : '';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECDSA · Secure Access</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050a0e;
+            --surface: #0d1b22;
+            --border: #1a3a4a;
+            --accent: #00d4ff;
+            --accent2: #00ff9d;
+            --danger: #ff4560;
+            --text: #cde8f0;
+            --muted: #4a7a8a;
+            --mono: 'Share Tech Mono', monospace;
+            --sans: 'Syne', sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--mono);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            animation: gridScroll 20s linear infinite;
+        }
+        @keyframes gridScroll {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(40px); }
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(0,212,255,0.06) 0%, transparent 70%);
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        .login-wrap {
+            position: relative;
+            z-index: 10;
+            width: 380px;
+        }
+        .logo-area {
+            text-align: center;
+            margin-bottom: 32px;
+            animation: fadeDown 0.6s ease both;
+        }
+        @keyframes fadeDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .lock-icon {
+            width: 64px; height: 64px;
+            margin: 0 auto 16px;
+            border: 2px solid var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 0 30px rgba(0,212,255,0.3), inset 0 0 20px rgba(0,212,255,0.05);
+            animation: pulse 3s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 30px rgba(0,212,255,0.3), inset 0 0 20px rgba(0,212,255,0.05); }
+            50% { box-shadow: 0 0 50px rgba(0,212,255,0.5), inset 0 0 30px rgba(0,212,255,0.1); }
+        }
+        .logo-area h1 {
+            font-family: var(--sans);
+            font-size: 22px; font-weight: 800;
+            letter-spacing: 2px; color: white;
+        }
+        .logo-area p {
+            font-size: 11px; color: var(--muted);
+            letter-spacing: 3px; text-transform: uppercase; margin-top: 4px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 36px;
+            position: relative;
+            animation: fadeUp 0.6s ease 0.1s both;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card::before, .card::after {
+            content: '';
+            position: absolute;
+            width: 16px; height: 16px;
+            border-color: var(--accent);
+            border-style: solid;
+        }
+        .card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+        .card::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+        .field-label {
+            font-size: 10px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+        .input-wrap {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .input-wrap input {
+            width: 100%;
+            background: rgba(0,212,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 12px 16px;
+            color: var(--accent2);
+            font-family: var(--mono);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-wrap input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+        }
+        .input-wrap input::placeholder { color: var(--muted); }
+        .error-msg {
+            margin-bottom: 16px;
+            padding: 10px 14px;
+            background: rgba(255,69,96,0.08);
+            border: 1px solid rgba(255,69,96,0.25);
+            border-radius: 3px;
+            font-size: 11px;
+            color: var(--danger);
+            letter-spacing: 0.5px;
+        }
+        .btn {
+            width: 100%;
+            margin-top: 4px;
+            padding: 13px;
+            background: transparent;
+            border: 1px solid var(--accent);
+            border-radius: 3px;
+            color: var(--accent);
+            font-family: var(--mono);
+            font-size: 13px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--accent);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            z-index: 0;
+        }
+        .btn:hover::before { transform: translateX(0); }
+        .btn:hover { color: var(--bg); }
+        .btn span { position: relative; z-index: 1; }
+        .status-line {
+            margin-top: 20px;
+            font-size: 10px;
+            color: var(--muted);
+            text-align: center;
+            letter-spacing: 1px;
+        }
+        .status-line span { color: var(--accent2); }
+        .register-note {
+            margin-top: 12px;
+            font-size: 10px;
+            color: var(--muted);
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+<div class="login-wrap">
+    <div class="logo-area">
+        <div class="lock-icon">🔐</div>
+        <h1>ECDSA VAULT</h1>
+        <p>Cryptanalysis &amp; Secure File Sharing</p>
+    </div>
+    <div class="card">
+        <form method="POST" action="/">
+
+            <div class="field-label"> USER NAME</div>
+            <div class="input-wrap">
+                <input name="username" placeholder="enter_username" required autocomplete="off" autofocus>
+            </div>
+
+            <div class="field-label"> PASSWORD</div>
+            <div class="input-wrap">
+                <input name="password" type="password" placeholder="enter_password" required>
+            </div>
+
+            {% if error %}
+            <div class="error-msg">⚠ {{ error }}</div>
+            {% endif %}
+
+            <button class="btn" type="submit"><span>→ AUTHENTICATE</span></button>
+        </form>
+
+        <div class="register-note"></div>
+        <!--<div class="status-line">
+            SYS STATUS: <span>ONLINE</span> · CURVE: <span>SECP256R1</span>
+        </div>-->
+    </div>
+</div>
+</body>
+</html>
